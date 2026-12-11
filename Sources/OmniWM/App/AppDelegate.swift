@@ -59,6 +59,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var monitorSetupScreenObserver: NSObjectProtocol?
     private(set) var monitorSetupEvaluationTask: Task<Void, Never>?
     private var launchOverlayFinished = false
+    private var preflightWindow: HostedWindowPresenter?
     private var launchPermissionsWindowController: LaunchPermissionsWindowController?
     private var didFinishBootstrap = false
     private var terminationPending = false
@@ -71,6 +72,21 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     public func applicationDidFinishLaunching(_: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
         _ = OmniWMBuildInfo.executableSHA256
+        if Bundle.main.object(forInfoDictionaryKey: "OmniWMPreflightByDefault") as? Bool == true,
+           !CommandLine.arguments.contains("--manage-windows")
+        {
+            NSApp.setActivationPolicy(.regular)
+            preflightWindow = HostedWindowPresenter()
+            preflightWindow?.present(
+                title: "OmniWM Dev Setup",
+                styleMask: [.titled, .closable, .resizable],
+                contentSize: NSSize(width: 660, height: 440),
+                minSize: NSSize(width: 630, height: 410),
+                onWillClose: { NSApp.terminate(nil) },
+                content: { DevPreflightView() }
+            )
+            return
+        }
         bootstrapApplication()
     }
 

@@ -293,6 +293,54 @@ struct LaunchPermissionsView: View {
     }
 }
 
+struct DevPreflightView: View {
+    private let environment = LaunchPermissionEnvironment.live
+    @State private var accessibility = false
+    @State private var inputMonitoring = false
+    @State private var settingsError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Grant access to OmniWM Dev only. This check leaves your window manager running.")
+            LaunchPermissionRow(kind: .accessibility, granted: accessibility) {
+                environment.requestAccessibility()
+            }
+            LaunchPermissionRow(kind: .inputMonitoring, granted: inputMonitoring) {
+                environment.requestInputMonitoring()
+            }
+            if let settingsError {
+                Text(settingsError).foregroundStyle(.red).textSelection(.enabled)
+            } else {
+                Label("Dev settings validated", systemImage: "checkmark.circle.fill")
+            }
+            Spacer()
+            HStack {
+                Button("Check Again", action: refresh)
+                Spacer()
+                Button("Close", action: { NSApp.terminate(nil) }).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refresh()
+        }
+    }
+
+    private func refresh() {
+        accessibility = environment.accessibilityGranted()
+        inputMonitoring = environment.inputMonitoringGranted()
+        let file = SettingsFilePersistence.fileURL
+        do {
+            let document = try SettingsLuauDocument(Data(contentsOf: file), at: file)
+            try SettingsFilePersistence.validate(document.export, monitorProvider: Monitor.current)
+            settingsError = nil
+        } catch {
+            settingsError = "\(file.path): \(error.localizedDescription)"
+        }
+    }
+}
+
 private struct LaunchPermissionRow: View {
     let kind: LaunchPermissionKind
     let granted: Bool
