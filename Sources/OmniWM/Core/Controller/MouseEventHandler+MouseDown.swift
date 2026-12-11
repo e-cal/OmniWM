@@ -47,6 +47,20 @@ extension MouseEventHandler {
         guard !state.isMoving, !state.isResizing else { return false }
 
         guard var strip = strip ?? pressedStrip(at: location) else { return false }
+        if button == .right, modifiers.contains(Self.relevantModifierFlags), strip.layoutKind == .dwindle,
+           tapInputs.capturedInteractionButton == nil, !isInteractiveGestureActive,
+           let engine = controller.dwindleEngine,
+           let token = engine.hitTestFocusableWindow(
+               point: location, in: strip.workspaceId, at: controller.animationClock.now()
+           ),
+           topmostWindowIdProvider(location) == token.windowId
+        {
+            return beginDwindleResize(
+                token: token, engine: engine, wsId: strip.workspaceId, at: location,
+                edgePolicy: .nearestMovable, source: .mouse(button)
+            )
+        }
+
         let nativeDwindleResize = keepsNativeDwindleResizePress(
             at: location, modifiers: modifiers, button: button, in: &strip, windowId: windowIdUnderPointer
         )

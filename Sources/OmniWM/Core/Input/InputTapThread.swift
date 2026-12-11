@@ -137,7 +137,7 @@ final class InputTapThread: @unchecked Sendable {
         case .rightMouseDown,
              .rightMouseDragged,
              .rightMouseUp:
-            return evaluateRightMouse(type: type, event: event)
+            return evaluateRightMouse(type: type, event: event, snap: snap)
 
         case .otherMouseDown,
              .otherMouseDragged,
@@ -183,10 +183,21 @@ final class InputTapThread: @unchecked Sendable {
 
     private nonisolated func evaluateRightMouse(
         type: CGEventType,
-        event: CGEvent
+        event: CGEvent,
+        snap: TapFilterSnapshot
     ) -> CGEvent? {
         let location = ScreenCoordinateSpace.toAppKit(point: event.location)
         let flags = event.flags
+        let resizePress = type == .rightMouseDown && flags.contains(MouseEventHandler.relevantModifierFlags)
+        if resizePress || snap.activeCapture == .right {
+            if type == .rightMouseDragged {
+                return forwardCapturedDrag(event, type: type, location: location, buttonNumber: 1)
+            }
+            let suppress = evaluateAuthoritativeTapOnMain(
+                type: type, location: location, modifiers: flags, buttonNumber: 1, scrollPayload: nil
+            )
+            return suppress ? nil : event
+        }
         switch type {
         case .rightMouseDown:
             DispatchQueue.main.async {
