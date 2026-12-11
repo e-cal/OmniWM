@@ -42,10 +42,12 @@ extension AXEventHandler {
             activeRequest: activeRequest
         )
 
+        // A late target observation must not cancel the activation paired
+        // with an already submitted deactivation, including on retry.
         if let activeRequest,
            case let .awaitingSameAppActivation(sourceToken, _) = activeRequest.phase,
            facts.pid == activeRequest.token.pid,
-           observedToken == nil || observedToken == sourceToken
+           observedToken == nil || observedToken == sourceToken || observedToken == activeRequest.token
         {
             return
         }

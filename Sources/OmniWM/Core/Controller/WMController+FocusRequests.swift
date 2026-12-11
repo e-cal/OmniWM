@@ -16,6 +16,15 @@ extension WMController {
         let token = workspaceManager.entry(for: token)?.target.hostedMetadata == nil
             ? token : shellAppWindowManager.activeSheet(for: token) ?? token
         guard let entry = focusableEntry(for: token, origin: origin) else { return nil }
+        // Another hover before confirmation can deactivate the app a second time.
+        if origin == .focusFollowsMouse,
+           let pending = intentLedger.activeManagedRequest(for: token),
+           pending.origin == origin,
+           pending.workspaceId == entry.workspaceId,
+           !shouldRaiseManagedFocus(origin: origin, entry: entry)
+        {
+            return pending
+        }
         let handoff = prepareFocusHandoff(for: token)
         let requiresWorkerRaise = requiresWorkerRaise && !raisesWindow
         let request = publishManagedFocusRequest(
