@@ -331,6 +331,12 @@ struct DevPreflightView: View {
         accessibility = environment.accessibilityGranted()
         inputMonitoring = environment.inputMonitoringGranted()
         let file = SettingsFilePersistence.fileURL
+        if Bundle.main.bundleIdentifier == "com.barut.OmniWM.dev",
+           let failure = TOMLImportLaunch.run(configDirectory: file.deletingLastPathComponent()).settingsFailure
+        {
+            settingsError = failure
+            return
+        }
         do {
             let document = try SettingsLuauDocument(Data(contentsOf: file), at: file)
             try SettingsFilePersistence.validate(document.export, monitorProvider: Monitor.current)
